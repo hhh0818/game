@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>像素风机甲对战</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0a0a0f;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Press Start 2P', cursive;
+      overflow: hidden;
+    }
+
+    .game-container {
+      position: relative;
+      width: 960px;
+      height: 640px;
+      background: #1a1a2e;
+      border: 4px solid #3d3d5c;
+      box-shadow: 
+        0 0 0 4px #1a1a2e,
+        0 0 40px rgba(255, 0, 110, 0.3),
+        0 0 80px rgba(0, 245, 212, 0.2),
+        inset 0 0 100px rgba(0, 0, 0, 0.5);
+    }
+
+    .game-container::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.1) 2px,
+        rgba(0, 0, 0, 0.1) 4px
+      );
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .menu-screen {
+      background: linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #1a1a2e 100%);
+    }
+
+    .title {
+      font-size: 36px;
+      color: #ff006e;
+      text-shadow: 
+        4px 4px 0 #00f5d4,
+        -2px -2px 0 #ff8c00,
+        0 0 30px #ff006e;
+      margin-bottom: 20px;
+      animation: titleGlow 2s ease-in-out infinite;
+    }
+
+    @keyframes titleGlow {
+      0%, 100% { text-shadow: 4px 4px 0 #00f5d4, -2px -2px 0 #ff8c00, 0 0 30px #ff006e; }
+      50% { text-shadow: 4px 4px 0 #00f5d4, -2px -2px 0 #ff8c00, 0 0 60px #ff006e, 0 0 100px #00f5d4; }
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: #00f5d4;
+      margin-bottom: 60px;
+      letter-spacing: 2px;
+    }
+
+    .btn {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 14px;
+      padding: 16px 32px;
+      background: linear-gradient(180deg, #ff006e 0%, #c41e7a 100%);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.1s;
+      box-shadow: 
+        0 4px 0 #8b1a5a,
+        0 6px 20px rgba(255, 0, 110, 0.4);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 
+        0 6px 0 #8b1a5a,
+        0 8px 30px rgba(255, 0, 110, 0.6);
+    }
+
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: 
+        0 2px 0 #8b1a5a,
+        0 4px 10px rgba(255, 0, 110, 0.4);
+    }
+
+    .controls-info {
+      margin-top: 60px;
+      display: flex;
+      gap: 80px;
+    }
+
+    .player-controls {
+      text-align: center;
+    }
+
+    .player-controls h3 {
+      font-size: 10px;
+      margin-bottom: 16px;
+    }
+
+    .p1-controls h3 { color: #ff4500; }
+    .p2-controls h3 { color: #00bfff; }
+
+    .player-controls p {
+      font-size: 8px;
+      color: #888;
+      line-height: 2;
+    }
+
+    .select-screen {
+      background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+    }
+
+    .select-title {
+      font-size: 20px;
+      color: #00f5d4;
+      margin-bottom: 40px;
+    }
+
+    .mech-select {
+      display: flex;
+      gap: 60px;
+    }
+
+    .mech-card {
+      width: 280px;
+      height: 320px;
+      background: #16213e;
+      border: 4px solid #3d3d5c;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mech-card::before {
+      content: '';
+      position: absolute;
+      top: -100%;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg, transparent, rgba(255,255,255,0.1), transparent);
+      transition: top 0.5s;
+    }
+
+    .mech-card:hover::before {
+      top: 100%;
+    }
+
+    .mech-card.flame {
+      border-color: #ff4500;
+    }
+
+    .mech-card.frost {
+      border-color: #00bfff;
+    }
+
+    .mech-card:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 30px rgba(0, 245, 212, 0.3);
+    }
+
+    .mech-card.selected {
+      border-width: 6px;
+      box-shadow: 0 0 40px rgba(0, 245, 212, 0.5);
+    }
+
+    .mech-card.selected.flame {
+      box-shadow: 0 0 40px rgba(255, 69, 0, 0.5);
+    }
+
+    .mech-card.selected.frost {
+      box-shadow: 0 0 40px rgba(0, 191, 255, 0.5);
+    }
+
+    .mech-preview {
+      width: 120px;
+      height: 160px;
+      margin-bottom: 20px;
+    }
+
+    .mech-name {
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .flame .mech-name { color: #ff4500; }
+    .frost .mech-name { color: #00bfff; }
+
+    .mech-desc {
+      font-size: 8px;
+      color: #888;
+      text-align: center;
+      line-height: 1.8;
+    }
+
+    .battle-screen {
+      background: transparent;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    .hud {
+      position: absolute;
+      bottom: 20px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 30px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .player-hud {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .player-hud.p2 {
+      align-items: flex-end;
+    }
+
+    .hud-label {
+      font-size: 10px;
+    }
+
+    .p1-hud .hud-label { color: #ff4500; }
+    .p2-hud .hud-label { color: #00bfff; }
+
+    .bar-container {
+      width: 250px;
+      height: 20px;
+      background: #1a1a2e;
+      border: 2px solid #3d3d5c;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      transition: width 0.3s;
+    }
+
+    .hp-bar {
+      background: linear-gradient(180deg, #ff4500, #c41e7a);
+    }
+
+    .hp-bar.p2 {
+      background: linear-gradient(180deg, #00bfff, #0077b6);
+    }
+
+    .energy-bar {
+      background: linear-gradient(180deg, #00f5d4, #00a896);
+    }
+
+    .bar-text {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 8px;
+      color: #fff;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    .p1-hud .bar-text { left: 8px; }
+    .p2-hud .bar-text { right: 8px; }
+
+    .skill-indicator {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .skill-icon {
+      width: 40px;
+      height: 40px;
+      background: #16213e;
+      border: 2px solid #3d3d5c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      position: relative;
+    }
+
+    .skill-icon.ready {
+      border-color: #00f5d4;
+      box-shadow: 0 0 10px rgba(0, 245, 212, 0.5);
+    }
+
+    .skill-icon.cooldown {
+      opacity: 0.5;
+    }
+
+    .skill-cd-text {
+      position: absolute;
+      font-size: 8px;
+      color: #fff;
+    }
+
+    .result-screen {
+      background: rgba(10, 10, 15, 0.95);
+    }
+
+    .result-title {
+      font-size: 28px;
+      margin-bottom: 20px;
+      animation: resultPulse 1s ease-in-out infinite;
+    }
+
+    .result-title.p1-win { color: #ff4500; }
+    .result-title.p2-win { color: #00bfff; }
+
+    @keyframes resultPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .result-subtitle {
+      font-size: 14px;
+      color: #888;
+      margin-bottom: 50px;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 30px;
+    }
+
+    .btn-secondary {
+      background: linear-gradient(180deg, #3d3d5c 0%, #2a2a4a 100%);
+      color: #00f5d4;
+      box-shadow: 
+        0 4px 0 #1a1a2e,
+        0 6px 20px rgba(0, 245, 212, 0.2);
+    }
+
+    .btn-secondary:hover {
+      box-shadow: 
+        0 6px 0 #1a1a2e,
+        0 8px 30px rgba(0, 245, 212, 0.4);
+    }
+
+    .vs-text {
+      font-size: 24px;
+      color: #ff006e;
+      text-shadow: 2px 2px 0 #00f5d4;
+    }
+
+    .select-hint {
+      margin-top: 30px;
+      font-size: 10px;
+      color: #666;
+    }
+
+    .player-turn {
+      font-size: 10px;
+      color: #00f5d4;
+      margin-bottom: 20px;
+    }
+
+    .waiting-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(10, 10, 15, 0.8);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+
+    .waiting-text {
+      font-size: 14px;
+      color: #00f5d4;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <canvas id="gameCanvas" width="960" height="640"></canvas>
+
+    <div class="screen menu-screen active" id="menuScreen">
+      <h1 class="title">MECH BATTLE</h1>
+      <p class="subtitle">PIXEL EDITION</p>
+      <button class="btn" id="startBtn">START GAME</button>
+      <div class="controls-info">
+        <div class="player-controls p1-controls">
+          <h3>PLAYER 1</h3>
+          <p>W - 跳跃<br>A/D - 移动<br>J - 攻击<br>K - 防御<br>L - 技能</p>
+        </div>
+        <div class="player-controls p2-controls">
+          <h3>PLAYER 2</h3>
+          <p>↑ - 跳跃<br>←/→ - 移动<br>1 - 攻击<br>2 - 防御<br>3 - 技能</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen select-screen" id="selectScreen">
+      <h2 class="select-title">SELECT YOUR MECH</h2>
+      <p class="player-turn" id="playerTurn">PLAYER 1 - CHOOSE YOUR MECH</p>
+      <div class="mech-select">
+        <div class="mech-card flame" data-mech="flame" id="flameCard">
+          <canvas class="mech-preview" id="flamePreview" width="120" height="160"></canvas>
+          <h3 class="mech-name">烈焰</h3>
+          <p class="mech-desc">攻击力高<br>近战火焰拳<br>技能: 烈焰冲刺</p>
+        </div>
+        <div class="vs-text">VS</div>
+        <div class="mech-card frost" data-mech="frost" id="frostCard">
+          <canvas class="mech-preview" id="frostPreview" width="120" height="160"></canvas>
+          <h3 class="mech-name">寒霜</h3>
+          <p class="mech-desc">攻守平衡<br>远程冰霜弹<br>技能: 冰霜爆发</p>
+        </div>
+      </div>
+      <p class="select-hint">选择机甲后等待对方确认</p>
+      <div id="waitingOverlay" class="waiting-overlay" style="display: none;">
+        <p class="waiting-text">等待玩家2选择...</p>
+      </div>
+    </div>
+
+    <div class="screen battle-screen" id="battleScreen">
+      <div class="hud">
+        <div class="player-hud p1-hud">
+          <p class="hud-label" id="p1Label">PLAYER 1</p>
+          <div class="bar-container">
+            <div class="bar-fill hp-bar" id="p1HpBar"></div>
+            <span class="bar-text" id="p1HpText">100/100</span>
+          </div>
+          <div class="bar-container">
+            <div class="bar-fill energy-bar" id="p1EnergyBar"></div>
+            <span class="bar-text" id="p1EnergyText">100/100</span>
+          </div>
+          <div class="skill-indicator">
+            <div class="skill-icon ready" id="p1Skill">
+              <span>🔥</span>
+              <span class="skill-cd-text" id="p1SkillCd"></span>
+            </div>
+          </div>
+        </div>
+        <div class="player-hud p2-hud">
+          <p class="hud-label" id="p2Label">PLAYER 2</p>
+          <div class="bar-container">
+            <div class="bar-fill hp-bar p2" id="p2HpBar"></div>
+            <span class="bar-text" id="p2HpText">100/100</span>
+          </div>
+          <div class="bar-container">
+            <div class="bar-fill energy-bar" id="p2EnergyBar"></div>
+            <span class="bar-text" id="p2EnergyText">100/100</span>
+          </div>
+          <div class="skill-indicator">
+            <div class="skill-icon ready" id="p2Skill">
+              <span>❄️</span>
+              <span class="skill-cd-text" id="p2SkillCd"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen result-screen" id="resultScreen">
+      <h2 class="result-title" id="resultTitle">PLAYER 1 WINS!</h2>
+      <p class="result-subtitle" id="resultSubtitle">技术碾压！</p>
+      <div class="result-actions">
+        <button class="btn" id="rematchBtn">REMATCH</button>
+        <button class="btn btn-secondary" id="menuBtn">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const GameState = {
+      MENU: 'menu',
+      SELECT: 'select',
+      BATTLE: 'battle',
+      RESULT: 'result'
+    };
+
+    const MechType = {
+      FLAME: {
+        name: 'flame',
+        maxHp: 100,
+        attack: 15,
+        defense: 0.5,
+        speed: 5,
+        energy: 100,
+        skillCost: 30,
+        skillCooldown: 2000,
+        attackRange: 70,
+        attackType: 'melee',
+        colors: {
+          primary: '#ff4500',
+          secondary: '#ff8c00',
+          accent: '#ffcc00',
+          dark: '#8b2500'
+        }
+      },
+      FROST: {
+        name: 'frost',
+        maxHp: 100,
+        attack: 10,
+        defense: 0.5,
+        speed: 4,
+        energy: 100,
+        skillCost: 20,
+        skillCooldown: 1500,
+        attackRange: 250,
+        attackType: 'ranged',
+        colors: {
+          primary: '#00bfff',
+          secondary: '#87ceeb',
+          accent: '#e0ffff',
+          dark: '#0077b6'
+        }
+      }
+    };
+
+    class Particle {
+      constructor(x, y, color, vx, vy, life, size) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.vx = vx;
+        this.vy = vy;
+        this.life = life;
+        this.maxLife = life;
+        this.size = size;
+      }
+
+      update(dt) {
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        this.vy += 0.1 * dt;
+        this.life -= dt;
+        return this.life > 0;
+      }
+
+      draw(ctx) {
+        const alpha = this.life / this.maxLife;
+        ctx.fillStyle = this.color;
+        ctx.globalAlpha = alpha;
+        ctx.fillRect(
+          Math.floor(this.x / 4) * 4,
+          Math.floor(this.y / 4) * 4,
+          this.size,
+          this.size
+        );
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    class ParticleSystem {
+      constructor() {
+        this.particles = [];
+      }
+
+      emit(x, y, colors, count, spread, speed) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const v = Math.random() * speed;
+          const color = colors[Math.floor(Math.random() * colors.length)];
+          const size = 4 + Math.floor(Math.random() * 4);
+          this.particles.push(new Particle(
+            x + (Math.random() - 0.5) * spread,
+            y + (Math.random() - 0.5) * spread,
+            color,
+            Math.cos(angle) * v,
+            Math.sin(angle) * v - 2,
+            30 + Math.random() * 20,
+            size
+          ));
+        }
+      }
+
+      emitTrail(x, y, colors, count) {
+        for (let i = 0; i < count; i++) {
+          const v = Math.random() * 2;
+          const color = colors[Math.floor(Math.random() * colors.length)];
+          this.particles.push(new Particle(
+            x + (Math.random() - 0.5) * 10,
+            y,
+            color,
+            (Math.random() - 0.5) * v,
+            Math.random() * -2,
+            15 + Math.random() * 10,
+            4
+          ));
+        }
+      }
+
+      update(dt) {
+        this.particles = this.particles.filter(p => p.update(dt));
+      }
+
+      draw(ctx) {
+        this.particles.forEach(p => p.draw(ctx));
+      }
+    }
+
+    class Mech {
+      constructor(x, type, isPlayer1) {
+        this.x = x;
+        this.y = 480;
+        this.width = 64;
+        this.height = 96;
+        this.type = type;
+        this.isPlayer1 = isPlayer1;
+        this.hp = type.maxHp;
+        this.energy = type.energy;
+        this.facing = isPlayer1 ? 1 : -1;
+        this.velocityX = 0;
+        this.velocityY = 0;
+        this.isGrounded = true;
+        this.isAttacking = false;
+        this.isDefending = false;
+        this.isHurt = false;
+        this.hurtTimer = 0;
+        this.attackTimer = 0;
+        this.skillCooldown = 0;
+        this.isUsingSkill = false;
+        this.skillTimer = 0;
+        this.animFrame = 0;
+        this.animTimer = 0;
+        this.state = 'idle';
+        this.projectiles = [];
+      }
+
+      reset(x) {
+        this.x = x;
+        this.y = 480;
+        this.hp = this.type.maxHp;
+        this.energy = this.type.energy;
+        this.velocityX = 0;
+        this.velocityY = 0;
+        this.isGrounded = true;
+        this.isAttacking = false;
+        this.isDefending = false;
+        this.isHurt = false;
+        this.hurtTimer = 0;
+        this.attackTimer = 0;
+        this.skillCooldown = 0;
+        this.isUsingSkill = false;
+        this.skillTimer = 0;
+        this.state = 'idle';
+        this.projectiles = [];
+      }
+
+      update(dt, input, other) {
+        this.animTimer += dt;
+        if (this.animTimer > 8) {
+          this.animTimer = 0;
+          this.animFrame = (this.animFrame + 1) % 4;
+        }
+
+        if (this.skillCooldown > 0) {
+          this.skillCooldown -= dt * 16.67;
+        }
+
+        if (this.hurtTimer > 0) {
+          this.hurtTimer -= dt;
+          if (this.hurtTimer <= 0) {
+            this.isHurt = false;
+          }
+        }
+
+        if (this.attackTimer > 0) {
+          this.attackTimer -= dt;
+          if (this.attackTimer <= 0) {
+            this.isAttacking = false;
+          }
+        }
+
+        if (this.skillTimer > 0) {
+          this.skillTimer -= dt;
+          if (this.skillTimer <= 0) {
+            this.isUsingSkill = false;
+          }
+        }
+
+        this.energy = Math.min(this.type.energy, this.energy + 0.03 * dt);
+
+        if (!this.isAttacking && !this.isUsingSkill) {
+          this.velocityX = 0;
+          if (input.left) {
+            this.velocityX = -this.type.speed;
+            this.facing = -1;
+            this.state = 'walk';
+          }
+          if (input.right) {
+            this.velocityX = this.type.speed;
+            this.facing = 1;
+            this.state = 'walk';
+          }
+          if (!input.left && !input.right) {
+            this.state = 'idle';
+          }
+        }
+
+        if (input.jump && this.isGrounded) {
+          this.velocityY = -14;
+          this.isGrounded = false;
+        }
+
+        this.isDefending = input.defend && !this.isAttacking && !this.isUsingSkill;
+        if (this.isDefending) {
+          this.state = 'defend';
+        }
+
+        if (input.attack && !this.isAttacking && !this.isUsingSkill && !this.isDefending) {
+          this.performAttack(other);
+        }
+
+        if (input.skill && this.skillCooldown <= 0 && this.energy >= this.type.skillCost && !this.isUsingSkill) {
+          this.performSkill(other);
+        }
+
+        this.velocityY += 0.6;
+        this.x += this.velocityX;
+        this.y += this.velocityY;
+
+        if (this.y >= 480) {
+          this.y = 480;
+          this.velocityY = 0;
+          this.isGrounded = true;
+        }
+
+        this.x = Math.max(32, Math.min(canvas.width - 32 - this.width, this.x));
+
+        if (this.x < other.x) {
+          this.facing = 1;
+        } else {
+          this.facing = -1;
+        }
+
+        this.projectiles = this.projectiles.filter(p => {
+          p.update(dt);
+          return p.active;
+        });
+      }
+
+      performAttack(other) {
+        this.isAttacking = true;
+        this.attackTimer = 15;
+        this.state = 'attack';
+
+        const attackX = this.x + (this.facing === 1 ? this.width : 0);
+        const otherCenter = other.x + other.width / 2;
+        const distance = Math.abs(attackX - otherCenter);
+
+        if (distance < this.type.attackRange) {
+          const damage = this.type.attack * (other.isDefending ? 0.5 : 1);
+          other.takeDamage(damage);
+        }
+      }
+
+      performSkill(other) {
+        this.isUsingSkill = true;
+        this.skillTimer = 30;
+        this.skillCooldown = this.type.skillCooldown / 16.67;
+        this.energy -= this.type.skillCost;
+        this.state = 'skill';
+
+        const damage = this.type.attack * 2 * (other.isDefending ? 0.5 : 1);
+        other.takeDamage(damage);
+
+        if (this.type.name === 'flame') {
+          this.velocityX = this.facing * 15;
+          this.velocityY = -5;
+        }
+      }
+
+      takeDamage(damage) {
+        this.hp = Math.max(0, this.hp - damage);
+        this.isHurt = true;
+        this.hurtTimer = 10;
+      }
+
+      draw(ctx, particles) {
+        ctx.save();
+
+        if (this.isHurt && Math.floor(this.hurtTimer) % 4 < 2) {
+          ctx.globalAlpha = 0.5;
+        }
+
+        const drawX = Math.floor(this.x);
+        const drawY = Math.floor(this.y);
+        const colors = this.type.colors;
+
+        ctx.translate(drawX + this.width / 2, drawY);
+        ctx.scale(this.facing, 1);
+        ctx.translate(-this.width / 2, 0);
+
+        const bobOffset = this.state === 'walk' ? Math.sin(this.animFrame * Math.PI / 2) * 2 : 0;
+        const crouchOffset = this.isDefending ? 8 : 0;
+
+        this.drawMechBody(ctx, colors, bobOffset, crouchOffset);
+
+        if (this.isAttacking) {
+          this.drawAttackEffect(ctx, colors, particles);
+        }
+
+        if (this.isUsingSkill) {
+          this.drawSkillEffect(ctx, colors, particles);
+        }
+
+        if (this.isDefending) {
+          this.drawShield(ctx);
+        }
+
+        ctx.restore();
+
+        this.projectiles.forEach(p => p.draw(ctx, this.type.colors));
+      }
+
+      drawMechBody(ctx, colors, bobOffset, crouchOffset) {
+        ctx.fillStyle = colors.dark;
+
+        ctx.fillRect(20, 48 + bobOffset - crouchOffset, 24, 40);
+
+        ctx.fillStyle = colors.primary;
+        ctx.fillRect(16, 20 + bobOffset - crouchOffset, 32, 32);
+
+        ctx.fillStyle = colors.secondary;
+        ctx.fillRect(24, 28 + bobOffset - crouchOffset, 8, 8);
+        ctx.fillRect(36, 28 + bobOffset - crouchOffset, 8, 8);
+
+        ctx.fillStyle = '#000';
+        ctx.fillRect(26, 30 + bobOffset - crouchOffset, 4, 4);
+        ctx.fillRect(38, 30 + bobOffset - crouchOffset, 4, 4);
+
+        ctx.fillStyle = colors.dark;
+        const armOffset = this.state === 'attack' ? -12 : 0;
+        ctx.fillRect(4, 44 + bobOffset - crouchOffset, 12, 28);
+        ctx.fillRect(48, 44 + bobOffset - crouchOffset + armOffset, 12, 28);
+
+        ctx.fillStyle = colors.primary;
+        ctx.fillRect(6, 52 + bobOffset - crouchOffset, 8, 16);
+        ctx.fillRect(50, 52 + bobOffset - crouchOffset + armOffset, 8, 16);
+
+        const legOffset = this.state === 'walk' ? Math.sin(this.animFrame * Math.PI / 2) * 4 : 0;
+        ctx.fillStyle = colors.dark;
+        ctx.fillRect(20, 88 - crouchOffset, 10, 12 + legOffset);
+        ctx.fillRect(34, 88 - crouchOffset, 10, 12 - legOffset);
+
+        ctx.fillStyle = colors.primary;
+        ctx.fillRect(18, 84 - crouchOffset, 14, 8 + legOffset);
+        ctx.fillRect(32, 84 - crouchOffset, 14, 8 - legOffset);
+      }
+
+      drawAttackEffect(ctx, colors, particles) {
+        ctx.fillStyle = colors.secondary;
+        ctx.globalAlpha = 0.8;
+        for (let i = 0; i < 3; i++) {
+          const fx = 60 + Math.random() * 8;
+          const fy = 40 + Math.random() * 20;
+          ctx.fillRect(fx, fy, 4, 4);
+        }
+        ctx.globalAlpha = 1;
+
+        if (this.type.name === 'flame') {
+          particles.emit(this.x + (this.facing === 1 ? 70 : -10), this.y + 50, 
+            [colors.primary, colors.secondary, colors.accent], 5, 10, 3);
+        }
+      }
+
+      drawSkillEffect(ctx, colors, particles) {
+        ctx.fillStyle = colors.accent;
+        ctx.globalAlpha = 0.6;
+        for (let i = 0; i < 5; i++) {
+          const radius = 20 + i * 8;
+          ctx.beginPath();
+          ctx.arc(32, 48, radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        if (this.type.name === 'flame') {
+          particles.emit(this.x + 32, this.y + 48, 
+            [colors.primary, colors.secondary, colors.accent, '#fff'], 15, 30, 5);
+        } else {
+          particles.emit(this.x + 32, this.y + 48, 
+            [colors.primary, colors.secondary, colors.accent], 10, 20, 4);
+        }
+      }
+
+      drawShield(ctx) {
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.6;
+        ctx.beginPath();
+        ctx.arc(32, 48, 45, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 0.2;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    class Projectile {
+      constructor(x, y, direction, type) {
+        this.x = x;
+        this.y = y;
+        this.direction = direction;
+        this.type = type;
+        this.speed = type.name === 'frost' ? 12 : 0;
+        this.damage = type.attack * 1.5;
+        this.active = true;
+        this.width = 16;
+        this.height = 12;
+      }
+
+      update(dt) {
+        this.x += this.speed * this.direction * dt;
+        if (this.x < -50 || this.x > canvas.width + 50) {
+          this.active = false;
+        }
+      }
+
+      checkCollision(target) {
+        return this.x < target.x + target.width &&
+               this.x + this.width > target.x &&
+               this.y < target.y + target.height &&
+               this.y + this.height > target.y;
+      }
+
+      draw(ctx, colors) {
+        ctx.fillStyle = colors.accent;
+        ctx.globalAlpha = 0.9;
+        
+        const drawX = Math.floor(this.x);
+        const drawY = Math.floor(this.y);
+        
+        if (this.type.name === 'frost') {
+          ctx.fillRect(drawX, drawY + 2, 16, 8);
+          ctx.fillStyle = colors.primary;
+          ctx.fillRect(drawX + 2, drawY, 12, 12);
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(drawX + 4, drawY + 4, 8, 4);
+        }
+        
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    class Game {
+      constructor() {
+        this.state = GameState.MENU;
+        this.player1Mech = null;
+        this.player2Mech = null;
+        this.player1Type = null;
+        this.player2Type = null;
+        this.player1Select = null;
+        this.player2Select = null;
+        this.particles = new ParticleSystem();
+        this.winner = null;
+        this.gameTime = 0;
+        this.backgroundOffset = 0;
+
+        this.input = {
+          player1: { left: false, right: false, jump: false, attack: false, defend: false, skill: false },
+          player2: { left: false, right: false, jump: false, attack: false, defend: false, skill: false }
+        };
+
+        this.setupInput();
+        this.setupUI();
+      }
+
+      setupInput() {
+        document.addEventListener('keydown', (e) => {
+          switch (e.key.toLowerCase()) {
+            case 'a': this.input.player1.left = true; break;
+            case 'd': this.input.player1.right = true; break;
+            case 'w': this.input.player1.jump = true; break;
+            case 'j': this.input.player1.attack = true; break;
+            case 'k': this.input.player1.defend = true; break;
+            case 'l': this.input.player1.skill = true; break;
+            case 'arrowleft': this.input.player2.left = true; e.preventDefault(); break;
+            case 'arrowright': this.input.player2.right = true; e.preventDefault(); break;
+            case 'arrowup': this.input.player2.jump = true; e.preventDefault(); break;
+            case '1': this.input.player2.attack = true; break;
+            case '2': this.input.player2.defend = true; break;
+            case '3': this.input.player2.skill = true; break;
+          }
+        });
+
+        document.addEventListener('keyup', (e) => {
+          switch (e.key.toLowerCase()) {
+            case 'a': this.input.player1.left = false; break;
+            case 'd': this.input.player1.right = false; break;
+            case 'w': this.input.player1.jump = false; break;
+            case 'j': this.input.player1.attack = false; break;
+            case 'k': this.input.player1.defend = false; break;
+            case 'l': this.input.player1.skill = false; break;
+            case 'arrowleft': this.input.player2.left = false; break;
+            case 'arrowright': this.input.player2.right = false; break;
+            case 'arrowup': this.input.player2.jump = false; break;
+            case '1': this.input.player2.attack = false; break;
+            case '2': this.input.player2.defend = false; break;
+            case '3': this.input.player2.skill = false; break;
+          }
+        });
+      }
+
+      setupUI() {
+        document.getElementById('startBtn').addEventListener('click', () => {
+          this.startSelect();
+        });
+
+        document.getElementById('flameCard').addEventListener('click', () => {
+          this.selectMech(1, MechType.FLAME);
+        });
+
+        document.getElementById('frostCard').addEventListener('click', () => {
+          this.selectMech(1, MechType.FROST);
+        });
+
+        document.getElementById('rematchBtn').addEventListener('click', () => {
+          this.startBattle();
+        });
+
+        document.getElementById('menuBtn').addEventListener('click', () => {
+          this.showMenu();
+        });
+      }
+
+      showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+      }
+
+      showMenu() {
+        this.state = GameState.MENU;
+        this.player1Select = null;
+        this.player2Select = null;
+        this.updateSelectUI();
+        this.showScreen('menuScreen');
+      }
+
+      startSelect() {
+        this.state = GameState.SELECT;
+        this.player1Select = null;
+        this.player2Select = null;
+        this.updateSelectUI();
+        this.drawMechPreviews();
+        this.showScreen('selectScreen');
+      }
+
+      selectMech(player, type) {
+        if (player === 1) {
+          this.player1Select = type;
+        } else {
+          this.player2Select = type;
+        }
+        this.updateSelectUI();
+
+        if (this.player1Select && !this.player2Select) {
+          document.getElementById('waitingOverlay').style.display = 'flex';
+          setTimeout(() => {
+            if (this.state === GameState.SELECT && !this.player2Select) {
+              this.player2Select = this.player1Select === MechType.FLAME ? MechType.FROST : MechType.FLAME;
+              this.updateSelectUI();
+              setTimeout(() => this.startBattle(), 500);
+            }
+          }, 2000);
+        }
+
+        if (this.player1Select && this.player2Select) {
+          document.getElementById('waitingOverlay').style.display = 'none';
+          setTimeout(() => this.startBattle(), 500);
+        }
+      }
+
+      updateSelectUI() {
+        const flameCard = document.getElementById('flameCard');
+        const frostCard = document.getElementById('frostCard');
+        const turnText = document.getElementById('playerTurn');
+
+        flameCard.classList.remove('selected');
+        frostCard.classList.remove('selected');
+
+        if (this.player1Select) {
+          if (this.player1Select === MechType.FLAME) {
+            flameCard.classList.add('selected');
+          } else {
+            frostCard.classList.add('selected');
+          }
+          turnText.textContent = 'PLAYER 2 - CHOOSE YOUR MECH';
+        } else {
+          turnText.textContent = 'PLAYER 1 - CHOOSE YOUR MECH';
+        }
+
+        if (this.player2Select) {
+          turnText.textContent = 'BATTLE STARTING...';
+        }
+      }
+
+      drawMechPreviews() {
+        this.drawMechPreview('flamePreview', MechType.FLAME, true);
+        this.drawMechPreview('frostPreview', MechType.FROST, true);
+      }
+
+      drawMechPreview(canvasId, type, facing) {
+        const previewCanvas = document.getElementById(canvasId);
+        const pctx = previewCanvas.getContext('2d');
+        pctx.clearRect(0, 0, 120, 160);
+
+        const colors = type.colors;
+        pctx.save();
+        pctx.translate(60, 80);
+        if (!facing) pctx.scale(-1, 1);
+
+        pctx.fillStyle = colors.dark;
+        pctx.fillRect(-12, -24, 24, 40);
+        pctx.fillRect(-16, -48, 32, 32);
+        pctx.fillStyle = colors.secondary;
+        pctx.fillRect(-8, -40, 8, 8);
+        pctx.fillRect(0, -40, 8, 8);
+        pctx.fillStyle = '#000';
+        pctx.fillRect(-6, -38, 4, 4);
+        pctx.fillRect(2, -38, 4, 4);
+        pctx.fillStyle = colors.dark;
+        pctx.fillRect(-20, -32, 12, 28);
+        pctx.fillRect(8, -32, 12, 28);
+        pctx.fillStyle = colors.primary;
+        pctx.fillRect(-18, -24, 8, 16);
+        pctx.fillRect(10, -24, 8, 16);
+        pctx.fillStyle = colors.dark;
+        pctx.fillRect(-10, 16, 10, 12);
+        pctx.fillRect(0, 16, 10, 12);
+        pctx.fillStyle = colors.primary;
+        pctx.fillRect(-12, 8, 14, 12);
+        pctx.fillRect(-2, 8, 14, 12);
+
+        pctx.restore();
+      }
+
+      startBattle() {
+        this.state = GameState.BATTLE;
+        this.player1Type = this.player1Select;
+        this.player2Type = this.player2Select;
+
+        if (!this.player1Type) this.player1Type = MechType.FLAME;
+        if (!this.player2Type) this.player2Type = MechType.FROST;
+
+        this.player1Mech = new Mech(200, this.player1Type, true);
+        this.player2Mech = new Mech(700, this.player2Type, false);
+        this.winner = null;
+        this.gameTime = 0;
+
+        const p1Label = document.getElementById('p1Label');
+        const p2Label = document.getElementById('p2Label');
+        p1Label.textContent = this.player1Type.name === 'flame' ? '烈焰' : '寒霜';
+        p2Label.textContent = this.player2Type.name === 'flame' ? '烈焰' : '寒霜';
+
+        const p1Skill = document.getElementById('p1Skill');
+        const p2Skill = document.getElementById('p2Skill');
+        p1Skill.innerHTML = this.player1Type.name === 'flame' ? '<span>🔥</span>' : '<span>❄️</span>';
+        p2Skill.innerHTML = this.player2Type.name === 'flame' ? '<span>🔥</span>' : '<span>❄️</span>';
+
+        this.showScreen('battleScreen');
+      }
+
+      update(dt) {
+        if (this.state !== GameState.BATTLE) return;
+
+        this.gameTime += dt;
+        this.backgroundOffset = Math.sin(this.gameTime * 0.02) * 5;
+
+        this.player1Mech.update(dt, this.input.player1, this.player2Mech);
+        this.player2Mech.update(dt, this.input.player2, this.player1Mech);
+
+        if (this.player1Mech.type.name === 'frost' && this.player1Mech.isAttacking) {
+          const p = new Projectile(
+            this.player1Mech.x + (this.player1Mech.facing === 1 ? 64 : 0),
+            this.player1Mech.y + 40,
+            this.player1Mech.facing,
+            this.player1Mech.type
+          );
+          this.player1Mech.projectiles.push(p);
+          this.player1Mech.isAttacking = false;
+        }
+
+        if (this.player2Mech.type.name === 'frost' && this.player2Mech.isAttacking) {
+          const p = new Projectile(
+            this.player2Mech.x + (this.player2Mech.facing === 1 ? 64 : 0),
+            this.player2Mech.y + 40,
+            this.player2Mech.facing,
+            this.player2Mech.type
+          );
+          this.player2Mech.projectiles.push(p);
+          this.player2Mech.isAttacking = false;
+        }
+
+        this.player1Mech.projectiles.forEach(p => {
+          if (p.checkCollision(this.player2Mech)) {
+            const damage = p.damage * (this.player2Mech.isDefending ? 0.5 : 1);
+            this.player2Mech.takeDamage(damage);
+            p.active = false;
+          }
+        });
+
+        this.player2Mech.projectiles.forEach(p => {
+          if (p.checkCollision(this.player1Mech)) {
+            const damage = p.damage * (this.player1Mech.isDefending ? 0.5 : 1);
+            this.player1Mech.takeDamage(damage);
+            p.active = false;
+          }
+        });
+
+        this.particles.update(dt);
+
+        if (this.player1Mech.type.name === 'flame' && (this.player1Mech.state === 'walk' || this.player1Mech.isUsingSkill)) {
+          this.particles.emitTrail(this.player1Mech.x + 32, this.player1Mech.y + 90, 
+            [this.player1Mech.type.colors.primary, this.player1Mech.type.colors.secondary], 1);
+        }
+        if (this.player2Mech.type.name === 'flame' && (this.player2Mech.state === 'walk' || this.player2Mech.isUsingSkill)) {
+          this.particles.emitTrail(this.player2Mech.x + 32, this.player2Mech.y + 90, 
+            [this.player2Mech.type.colors.primary, this.player2Mech.type.colors.secondary], 1);
+        }
+
+        this.updateHUD();
+
+        if (this.player1Mech.hp <= 0) {
+          this.endGame(this.player2Mech);
+        } else if (this.player2Mech.hp <= 0) {
+          this.endGame(this.player1Mech);
+        }
+      }
+
+      updateHUD() {
+        const p1HpPercent = (this.player1Mech.hp / this.player1Mech.type.maxHp) * 100;
+        const p1EnergyPercent = (this.player1Mech.energy / this.player1Mech.type.energy) * 100;
+        const p2HpPercent = (this.player2Mech.hp / this.player2Mech.type.maxHp) * 100;
+        const p2EnergyPercent = (this.player2Mech.energy / this.player2Mech.type.energy) * 100;
+
+        document.getElementById('p1HpBar').style.width = p1HpPercent + '%';
+        document.getElementById('p1HpText').textContent = `${Math.ceil(this.player1Mech.hp)}/${this.player1Mech.type.maxHp}`;
+        document.getElementById('p1EnergyBar').style.width = p1EnergyPercent + '%';
+        document.getElementById('p1EnergyText').textContent = `${Math.ceil(this.player1Mech.energy)}/${this.player1Mech.type.energy}`;
+
+        document.getElementById('p2HpBar').style.width = p2HpPercent + '%';
+        document.getElementById('p2HpText').textContent = `${Math.ceil(this.player2Mech.hp)}/${this.player2Mech.type.maxHp}`;
+        document.getElementById('p2EnergyBar').style.width = p2EnergyPercent + '%';
+        document.getElementById('p2EnergyText').textContent = `${Math.ceil(this.player2Mech.energy)}/${this.player2Mech.type.energy}`;
+
+        const p1Skill = document.getElementById('p1Skill');
+        const p2Skill = document.getElementById('p2Skill');
+
+        if (this.player1Mech.skillCooldown <= 0) {
+          p1Skill.classList.add('ready');
+          p1Skill.classList.remove('cooldown');
+          document.getElementById('p1SkillCd').textContent = '';
+        } else {
+          p1Skill.classList.remove('ready');
+          p1Skill.classList.add('cooldown');
+          document.getElementById('p1SkillCd').textContent = Math.ceil(this.player1Mech.skillCooldown / 60) + 's';
+        }
+
+        if (this.player2Mech.skillCooldown <= 0) {
+          p2Skill.classList.add('ready');
+          p2Skill.classList.remove('cooldown');
+          document.getElementById('p2SkillCd').textContent = '';
+        } else {
+          p2Skill.classList.remove('ready');
+          p2Skill.classList.add('cooldown');
+          document.getElementById('p2SkillCd').textContent = Math.ceil(this.player2Mech.skillCooldown / 60) + 's';
+        }
+      }
+
+      endGame(winner) {
+        this.state = GameState.RESULT;
+        this.winner = winner;
+
+        const resultTitle = document.getElementById('resultTitle');
+        const resultSubtitle = document.getElementById('resultSubtitle');
+
+        if (winner.isPlayer1) {
+          resultTitle.textContent = 'PLAYER 1 胜利!';
+          resultTitle.className = 'result-title p1-win';
+          resultSubtitle.textContent = winner.type.name === 'flame' ? '烈焰的火焰焚烧了一切!' : '寒霜之力冻住了对手!';
+        } else {
+          resultTitle.textContent = 'PLAYER 2 胜利!';
+          resultTitle.className = 'result-title p2-win';
+          resultSubtitle.textContent = winner.type.name === 'flame' ? '烈焰的火焰焚烧了一切!' : '寒霜之力冻住了对手!';
+        }
+
+        this.showScreen('resultScreen');
+      }
+
+      render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (this.state !== GameState.BATTLE && this.state !== GameState.RESULT) return;
+
+        this.drawBackground();
+        this.drawGround();
+
+        if (this.player1Mech && this.player2Mech) {
+          this.player1Mech.draw(ctx, this.particles);
+          this.player2Mech.draw(ctx, this.particles);
+        }
+
+        this.particles.draw(ctx);
+      }
+
+      drawBackground() {
+        const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        gradient.addColorStop(0, '#0a0a1a');
+        gradient.addColorStop(0.5, '#1a1a2e');
+        gradient.addColorStop(1, '#16213e');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = '#2a2a4a';
+        for (let i = 0; i < 20; i++) {
+          const x = (i * 120 + this.backgroundOffset) % (canvas.width + 100) - 50;
+          ctx.fillRect(x, 150 + Math.sin(i) * 30, 8, 200 + Math.cos(i) * 50);
+        }
+
+        ctx.fillStyle = '#1f1f3a';
+        ctx.fillRect(0, 350, canvas.width, 20);
+        ctx.fillRect(0, 450, canvas.width, 20);
+
+        for (let i = 0; i < 5; i++) {
+          const x = 100 + i * 200;
+          ctx.fillStyle = '#3d3d5c';
+          ctx.fillRect(x, 380, 60, 100);
+          ctx.fillStyle = '#2a2a4a';
+          ctx.fillRect(x + 10, 390, 40, 30);
+        }
+
+        ctx.fillStyle = 'rgba(255, 0, 110, 0.1)';
+        ctx.beginPath();
+        ctx.moveTo(0, 100);
+        ctx.lineTo(canvas.width, 100);
+        ctx.lineTo(canvas.width, 150);
+        ctx.lineTo(0, 150);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(0, 245, 212, 0.1)';
+        ctx.beginPath();
+        ctx.moveTo(0, 300);
+        ctx.lineTo(canvas.width, 300);
+        ctx.lineTo(canvas.width, 340);
+        ctx.lineTo(0, 340);
+        ctx.fill();
+      }
+
+      drawGround() {
+        ctx.fillStyle = '#3d3d5c';
+        ctx.fillRect(0, 576, canvas.width, 64);
+
+        ctx.fillStyle = '#4a4a6a';
+        for (let x = 0; x < canvas.width; x += 16) {
+          ctx.fillRect(x, 576, 8, 64);
+        }
+
+        ctx.fillStyle = '#2d2d4a';
+        ctx.fillRect(0, 576, canvas.width, 4);
+
+        ctx.fillStyle = '#5a5a7a';
+        for (let x = 0; x < canvas.width; x += 32) {
+          ctx.fillRect(x, 580, 16, 2);
+        }
+      }
+
+      gameLoop(timestamp) {
+        const dt = 1;
+        this.update(dt);
+        this.render();
+        requestAnimationFrame((t) => this.gameLoop(t));
+      }
+
+      start() {
+        this.gameLoop(0);
+      }
+    }
+
+    const game = new Game();
+    game.start();
+  </script>
+</body>
+</html>
